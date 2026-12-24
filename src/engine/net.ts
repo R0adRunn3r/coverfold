@@ -92,6 +92,21 @@ export async function fetchRetry(url: string, init: RequestInit, o: RetryOptions
   }
 }
 
+/** Runs `fn` with a signal that also aborts after `ms`, so that a silent server cannot hold it up. */
+export async function within<R>(ms: number, signal: AbortSignal | undefined, fn: (signal: AbortSignal) => Promise<R>): Promise<R> {
+  const ctl = new AbortController();
+  const stop = () => ctl.abort(signal?.reason);
+  if (signal?.aborted) stop();
+  signal?.addEventListener('abort', stop, { once: true });
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    return await fn(ctl.signal);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
+  }
+}
+
 /** In bytes; `total` is null when the server does not send the size. */
 export interface Progress { loaded: number; total: number | null }
 

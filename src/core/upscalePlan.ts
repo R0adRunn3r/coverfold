@@ -17,17 +17,16 @@ export const MAX_AI_PIXELS = 36_000_000;
 export const MULTIPLIERS = [2, 3, 4] as const;
 export type Multiplier = (typeof MULTIPLIERS)[number];
 
-/** Lowest print resolution of a picture in the project (its biggest use), or null when unused. */
-export function assetDpi(project: Project, assetId: string): number | null {
-  let worst: number | null = null;
-  for (const piece of project.pieces) {
-    for (const l of allLayers(piece)) {
-      if (l.type !== 'image' || l.assetId !== assetId) continue;
-      const dpi = layerDpi(l);
-      if (dpi !== null && (worst === null || dpi < worst)) worst = dpi;
-    }
-  }
-  return worst;
+/**
+ * Lowest print resolution of a picture in the project (its biggest use), or null
+ * when unused. `printed` holds the layers that reach the paper.
+ */
+export function assetDpi(project: Project, assetId: string, printed?: ReadonlySet<string>): number | null {
+  const uses = project.pieces.flatMap((p) => allLayers(p)).filter((l) => l.type === 'image' && l.assetId === assetId);
+  // Copies nobody will see (under other artwork, hidden) count only when there are no others.
+  const seen = printed ? uses.filter((l) => printed.has(l.id)) : [];
+  const dpis = (seen.length ? seen : uses).map(layerDpi).filter((d) => d !== null);
+  return dpis.length ? Math.min(...dpis) : null;
 }
 
 export function assetUseCount(project: Project, assetId: string): number {

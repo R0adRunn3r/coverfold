@@ -6,11 +6,8 @@ import { allLayers, faceLayers } from '../../core/faces';
 import { buildPrintPlan, type PrintStrings } from '../../core/printPlan';
 import { loadOriginal } from '../assets';
 import { loadFontForPdf, loadFonts } from '../fonts';
-import { mmToPx } from '../../core/units';
-import { cropOf } from '../../core/crop';
-import type { DrawableImage } from './draw';
+import { PagePictures } from './pictures';
 import { renderFace } from './renderFace';
-import { enlarge } from './upscale';
 
 export type ProgressFn = (done: number, total: number) => void;
 
@@ -25,6 +22,7 @@ async function exportProject(project: Project, strings: PrintStrings, onProgress
   const plan = buildPrintPlan(project, strings);
   const pieces = new Map(plan.pieces.map((p) => [p.id, p]));
   const cache = new Map<string, ImageBitmap>();
+  const pictures = new PagePictures();
   const s = project.print;
   const bytes = await composePdf(plan, {
     title: project.name,
@@ -32,8 +30,6 @@ async function exportProject(project: Project, strings: PrintStrings, onProgress
     loadFont: (f) => loadFontForPdf(f.family, f.weight, f.italic, woffToSfnt),
     renderFace: async (img) => {
       const piece = pieces.get(img.face.pieceId)!;
-      // Per face: the image to draw for each asset (an enlarged copy when it is blown up).
-      const forFace = new Map<string, DrawableImage>();
       for (const l of faceLayers(piece, img.face.side)) {
         if (!l.visible) continue;
         for (const id of layerAssetIds(l)) {
@@ -41,54 +37,17 @@ async function exportProject(project: Project, strings: PrintStrings, onProgress
           const bmp = await loadOriginal(id);
           if (bmp) cache.set(id, bmp);
         }
-        if (l.type !== 'image') continue; // QR logos are small: printed from the original
-        const src = cache.get(l.assetId);
-        if (!src) continue;
-        // A cropped picture is blown up more: the whole picture is printed at its zoomed size.
-        const c = cropOf(l);
-        const enlarged = s.enhanceSmall !== false ? enlargedFor(src, l.assetId, mmToPx(l.w / c.w, s.dpi), mmToPx(l.h / c.h, s.dpi)) : null;
-        const prev = forFace.get(l.assetId);
-        if (!prev || (enlarged && enlarged.width > prev.width)) forFace.set(l.assetId, enlarged ?? src);
       }
       return renderFace(
         { piece, side: img.face.side, bleed: s.bleed, dpi: s.dpi, quarter: img.quarter, format: s.format, jpegQuality: s.jpegQuality, vectorText: s.vectorText !== false },
-        (id) => forFace.get(id) ?? cache.get(id) ?? null,
+        (id) => cache.get(id) ?? null,
+        s.enhanceSmall !== false ? pictures.draw : undefined,
       );
     },
   });
   for (const b of cache.values()) b.close();
-  enlargedCache.clear();
+  pictures.free();
   return bytes;
-}
-
-/** Below this blow-up the browser's own scaling is as good. */
-const ENLARGE_FROM = 1.25;
-/** Largest enlarged copy (pixels): beyond it the browser scales the rest. */
-const ENLARGE_MAX_PX = 16_000_000;
-const enlargedCache = new Map<string, OffscreenCanvas>();
-
-/**
- * `src` enlarged to its printed size (Lanczos-3 and light sharpening), or null
- * when it is not blown up enough to matter.
- */
-function enlargedFor(src: ImageBitmap, assetId: string, pxW: number, pxH: number): OffscreenCanvas | null {
-  const factor = Math.min(pxW / src.width, pxH / src.height);
-  if (!(factor >= ENLARGE_FROM)) return null;
-  const k = Math.min(1, Math.sqrt(ENLARGE_MAX_PX / (pxW * pxH)));
-  const tw = Math.min(16000, Math.round(pxW * k)), th = Math.min(16000, Math.round(pxH * k));
-  if (tw <= src.width * ENLARGE_FROM) return null;
-  const key = `${assetId}@${tw}x${th}`;
-  const hit = enlargedCache.get(key);
-  if (hit) return hit;
-  const c = new OffscreenCanvas(src.width, src.height);
-  const ctx = c.getContext('2d')!;
-  ctx.drawImage(src, 0, 0);
-  const pixels = ctx.getImageData(0, 0, src.width, src.height);
-  const big = enlarge(pixels, tw, th);
-  const out = new OffscreenCanvas(tw, th);
-  out.getContext('2d')!.putImageData(new ImageData(big.data as Uint8ClampedArray<ArrayBuffer>, tw, th), 0, 0);
-  enlargedCache.set(key, out);
-  return out;
 }
 
 const api = {

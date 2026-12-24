@@ -188,7 +188,7 @@ export interface PrintSettings {
   instructions: boolean;
   /** Text above all images goes into the PDF as real text (sharp at any DPI). */
   vectorText?: boolean;
-  /** Enlarge low-resolution images with Lanczos-3 and light sharpening instead of the browser's bicubic. */
+  /** Scale pictures with the app's own filter (engine/render/pictures.ts) instead of the browser's. */
   enhanceSmall?: boolean;
 }
 
@@ -202,11 +202,13 @@ export interface Project {
   /** Assets imported into this project (library), even if not placed. */
   assetIds: string[];
   print: PrintSettings;
+  /** Warnings the user chose to ignore (issueKey in core/preflight). */
+  ignoredIssues?: string[];
 }
 
 export const DEFAULT_PRINT: PrintSettings = {
   // 600 DPI keeps small rasterised text crisp on photo printers. PNG avoids
-  // compression artefacts on edges and text, at about 40 MB per sheet.
+  // compression artefacts on edges and text, at about 25 MB per sheet.
   dpi: 600,
   format: 'png',
   jpegQuality: 0.95,

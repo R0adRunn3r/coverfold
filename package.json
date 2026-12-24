@@ -1,7 +1,7 @@
 {
   "name": "coverfold",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Design CD, DVD and Blu-ray cases and print them on A4, with automatic bleed, crop marks and assembly guides.",
   "author": "R0adRunn3r",
   "homepage": "https://coverfold.punktomato.com/",

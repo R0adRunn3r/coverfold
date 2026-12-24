@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { preflight, type Issue } from '../../core/preflight';
+import { useEffect, useRef, useState } from 'react';
 import { activeLayers, activePiece } from '../../core/store';
 import { faceDieline, faceIds, faceLayers, isMultiPage } from '../../core/faces';
 import type { Piece } from '../../core/model';
-import { getTemplate } from '../../core/templates/catalog';
 import type { Side } from '../../core/templates/types';
 import { EditorCanvas } from '../../engine/editor/EditorCanvas';
 import { attachAutosave, loadProject, type SaveStatus } from '../../engine/persistence';
@@ -15,12 +13,12 @@ import { AppSettings } from '../AppSettings';
 import { Toaster } from '../toast';
 import { dropAsset, dropFiles, importFiles, selectedPanel } from './actions';
 import { EnhanceHost } from './EnhanceDialog';
-import { openEnhance } from './enhance';
 import { Inspector } from './Inspector';
 import { LeftPanel } from './LeftPanel';
 import { PiecesStrip } from './PiecesStrip';
 import { Preview3D } from './Preview3D';
 import { PrintDialog } from './PrintDialog';
+import { WarningsButton } from './Warnings';
 
 /** Outside/inside toggle, or page navigator for multi-page booklets. */
 function FaceSwitcher({ piece, side }: { piece: Piece; side: Side }) {
@@ -104,58 +102,6 @@ function CanvasView({ canvasRef, onZoom, guides }: { canvasRef: React.RefObject<
   );
 }
 
-function IssuesButton({ issues }: { issues: Issue[] }) {
-  const t = useT();
-  const project = useEditor((s) => s.project);
-  const [open, setOpen] = useState(false);
-  if (!project) return null;
-  const nameOf = (pieceId: string) => {
-    const p = project.pieces.find((x) => x.id === pieceId);
-    return p ? t(getTemplate(p.templateId).nameKey) : '';
-  };
-  const lowResAsset = (iss: Issue): string | null => {
-    if ((iss.kind !== 'lowDpi' && iss.kind !== 'veryLowDpi') || !iss.layerId) return null;
-    const p = project.pieces.find((x) => x.id === iss.pieceId);
-    const l = p && faceLayers(p, iss.side).find((x) => x.id === iss.layerId);
-    return l && l.type === 'image' ? l.assetId : null;
-  };
-  return (
-    <div className="relative">
-      <button className={`btn btn-sm ${issues.length ? 'border-warn/40 bg-warn-soft text-warn' : 'text-ok'}`} onClick={() => setOpen(!open)} data-testid="issues"
-        title={issues.length ? undefined : t('preflight.none')} aria-label={issues.length ? undefined : t('preflight.none')}>
-        <Icon name={issues.length ? 'alert' : 'check'} size={14} />
-        {issues.length ? t('editor.warnings', { count: issues.length }) : <span className="hidden xl:inline">{t('preflight.none')}</span>}
-      </button>
-      {open && issues.length > 0 && (
-        <ul className="absolute right-0 top-full z-40 mt-1 max-h-80 w-80 overflow-y-auto rounded-lg border border-line bg-panel p-1 text-xs shadow-lg">
-          {issues.map((iss, i) => {
-            const asset = lowResAsset(iss);
-            return (
-              <li key={i} className="flex items-start gap-1">
-                <button className="min-w-0 flex-1 rounded px-2 py-1.5 text-left hover:bg-hover" onClick={() => {
-                  editor.selectPiece(iss.pieceId);
-                  editor.setSide(iss.side);
-                  if (iss.layerId) editor.select([iss.layerId]);
-                  setOpen(false);
-                }}>
-                  <span className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${iss.severity === 'error' ? 'bg-danger' : 'bg-warn'}`} aria-hidden="true" />
-                  <span className="font-medium">{nameOf(iss.pieceId)}</span>: {t(`preflight.${iss.kind}`, iss.values ?? {})}
-                </button>
-                {/* A picture too small for print: straight to AI enlargement. */}
-                {asset && (
-                  <button className="btn btn-sm mt-0.5 shrink-0" onClick={() => { setOpen(false); openEnhance(asset); }} title={t('ai.open')} data-testid="issue-enhance">
-                    <Icon name="sparkle" size={13} />{t('ai.short')}
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 /** Properties column: back to the top whenever another layer (or none) is selected. */
 function InspectorPane() {
   const ref = useRef<HTMLDivElement>(null);
@@ -176,7 +122,6 @@ export function EditorScreen({ id }: { id: string }) {
   const project = useEditor((s) => s.project);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
-  const issues = useMemo(() => (project ? preflight(project) : []), [project]);
 
   useEffect(() => {
     let detach: (() => void) | null = null;
@@ -251,7 +196,7 @@ export function EditorScreen({ id }: { id: string }) {
         </button>
         <IconButton icon="grid" label={t('editor.guides')} active={guides} onClick={() => setGuides(!guides)} />
         <div className="flex-1" />
-        <IssuesButton issues={issues} />
+        <WarningsButton onPrint={() => setPrinting(true)} />
         <button className="btn" onClick={() => setView3d(true)} disabled={project.pieces.length === 0} title={t('p3d.open')} data-testid="open-3d"><Icon name="cube" />3D</button>
         <AppSettings compact />
         <button className="btn btn-primary" onClick={() => setPrinting(true)} data-testid="open-print"><Icon name="printer" />{t('editor.print')}</button>

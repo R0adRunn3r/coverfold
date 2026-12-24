@@ -447,6 +447,11 @@ export function createEditor() {
       set({ selection: validSelection(get().project, get().selection) });
     },
 
+    /** The warnings to leave out of the list from now on; an empty list brings them all back. */
+    setIgnoredIssues(keys: string[]) {
+      commit((p) => { p.ignoredIssues = keys; });
+    },
+
     setPrint(patch: Partial<PrintSettings>) {
       commit((p) => { p.print = { ...p.print, ...patch }; }, `print:${Object.keys(patch).join(',')}`);
     },

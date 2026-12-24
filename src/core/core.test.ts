@@ -330,8 +330,9 @@ describe('print plan', () => {
       renderFace: async (img) => {
         const w = Math.max(1, Math.round(img.rect.w));
         const h = Math.max(1, Math.round(img.rect.h));
-        const raw = new Uint8Array(w * h * 3);
-        for (let i = 0; i < w * h; i++) { raw[i * 3] = (i % w) * 255 / w; raw[i * 3 + 1] = 120; raw[i * 3 + 2] = 200; }
+        // Each row starts with the number of its filter: 0, stored as it is.
+        const raw = new Uint8Array(h * (w * 3 + 1));
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) raw.set([(x * 255) / w, 120, 200], y * (w * 3 + 1) + 1 + x * 3);
         return { kind: 'deflate-rgb', bytes: zlibSync(raw), width: w, height: h };
       },
     });

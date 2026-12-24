@@ -35,7 +35,7 @@ export interface VectorText {
 
 export type EncodedFace = (
   | { kind: 'jpeg'; bytes: Uint8Array }
-  /** Raw 8-bit RGB pixels compressed in zlib format (FlateDecode), lossless. */
+  /** 8-bit RGB rows with PNG row filters, compressed in zlib format (FlateDecode), lossless. */
   | { kind: 'deflate-rgb'; bytes: Uint8Array; width: number; height: number }
 ) & {
   texts?: VectorText[];
@@ -169,6 +169,7 @@ async function drawFace(doc: PDFDocument, page: PDFPage, img: PlannedImage, face
   const stream = doc.context.stream(face.bytes, {
     Type: 'XObject', Subtype: 'Image', Width: face.width, Height: face.height,
     ColorSpace: 'DeviceRGB', BitsPerComponent: 8, Filter: 'FlateDecode',
+    DecodeParms: { Predictor: 15, Colors: 3, BitsPerComponent: 8, Columns: face.width },
   });
   const ref = doc.context.register(stream);
   const name = page.node.newXObject('Im', ref);

@@ -68,11 +68,11 @@ Preferisci la carta? Scegli la tasca: Coverfold aggiunge una tasca per il disco 
 - Codici QR, anche con un logo al centro, e la verifica che il telefono riesca ancora a leggerli.
 - Allineamento al pannello, al pezzo o tra i livelli selezionati. Livelli, blocco, annulla e ripeti.
 - Booklet a punto metallico da 8 a 32 pagine, modificati pagina per pagina. L'ordine delle pagine sui fogli lo calcola l'app.
-- Controlli prima della stampa: risoluzione bassa, testo fuori dall'area sicura o sopra una piega, QR che non si leggono.
+- Controlli su ciò che verrà stampato: risoluzione bassa, testo fuori dall'area sicura o sopra una piega, QR che non si leggono. Ogni avviso si può ignorare.
 
 ### Ricerca dell'album
 
-Cerchi su MusicBrainz, scegli l'edizione e metti dove vuoi le sue copertine, prese dal Cover Art Archive, e la sua tracklist, anche su pezzi diversi del progetto. Un solo annulla toglie tutto l'import.
+Cerchi su MusicBrainz, scegli l'edizione e metti dove vuoi le sue copertine, prese dal Cover Art Archive, e la sua tracklist, anche su pezzi diversi del progetto. L'app guarda anche le altre edizioni dell'album e mostra prima le scansioni più grandi, con la risoluzione che avrebbero in stampa. Hai trovato un'immagine migliore sul web? Incollala o trascinala nella stessa finestra. Un solo annulla toglie tutto l'import.
 
 ### Ingrandimento con IA
 
@@ -83,6 +83,7 @@ Un'immagine piccola si ingrandisce 2×, 3× o 4× con quattro modelli di IA (Sta
 ### Stampa
 
 - PDF A4 in scala reale, da 150 a 1200 DPI (consigliati 600), senza perdita o in JPEG di alta qualità.
+- Le immagini si ridimensionano con un filtro dell'app: nitide, senza aloni attorno alle lettere.
 - Crocini, tacche di piega e linea di taglio dove i crocini non entrano. Bleed da 0 a 5 mm.
 - Stampa fronte/retro con la correzione del retro e una pagina di calibrazione per trovarla.
 - Un righello di controllo da 100 mm in uno spazio libero del foglio e, se vuoi, una pagina con i passi di montaggio illustrati.
@@ -126,7 +127,7 @@ Le misure sono quelle del formato rifilato con i valori predefiniti; si possono 
 
 ### Online
 
-Apri **https://coverfold.punktomato.com/**. Il risultato migliore è con Chrome o Edge: l'ingrandimento con IA richiede WebGPU e, senza, funziona solo il modello Lite, sul processore.
+Apri **https://coverfold.punktomato.com/**. Il risultato migliore è con Chrome, Edge o un Firefox recente: l'ingrandimento con IA richiede WebGPU e, senza, funziona solo il modello Lite, sul processore.
 
 ### Sul tuo computer
 
@@ -164,7 +165,7 @@ Il browser tiene i progetti separati per indirizzo: quelli creati su `localhost`
 | <kbd>Ctrl</kbd> <kbd>]</kbd> / <kbd>Ctrl</kbd> <kbd>[</kbd> | Porta avanti / indietro, con <kbd>Maiusc</kbd> in cima / in fondo |
 | <kbd>Ctrl</kbd> + rotella, <kbd>Ctrl</kbd> <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> | Zoom, adatta |
 | <kbd>Spazio</kbd> + trascina, rotella | Sposta la vista |
-| <kbd>Ctrl</kbd> <kbd>V</kbd> | Incolla un'immagine dagli appunti |
+| <kbd>Ctrl</kbd> <kbd>V</kbd> | Incolla un'immagine dagli appunti, anche nella finestra dell'album |
 
 </details>
 
@@ -209,7 +210,7 @@ Il workflow in [.github/workflows/pages.yml](.github/workflows/pages.yml) esegue
 ## Crediti
 
 - **Modelli IA:** Standard, Lite e Digital Art sono reti [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) di Xintao Wang e Tencent ARC (BSD-3-Clause). Ultramix Balanced è di [Kim2091](https://huggingface.co/Kim2091/UltraSharp) (CC BY-NC-SA 4.0, solo uso non commerciale). Origine e licenza di ogni file in [public/models/README.md](public/models/README.md).
-- **Dati degli album:** [MusicBrainz](https://musicbrainz.org/) e [Cover Art Archive](https://coverartarchive.org/). Le copertine appartengono ai rispettivi titolari.
+- **Dati degli album:** [MusicBrainz](https://musicbrainz.org/) e [Cover Art Archive](https://coverartarchive.org/). La finestra dell'album può aprire anche [covers.musichoarders.xyz](https://covers.musichoarders.xyz/), una ricerca di copertine in molti negozi di musica. Le copertine appartengono ai rispettivi titolari.
 - **Font:** Inter, Oswald, Bebas Neue, Playfair Display, Permanent Marker e Roboto Mono, con licenza SIL Open Font License, tramite [Fontsource](https://fontsource.org/).
 - **Librerie:** onnxruntime-web, three.js, Konva, pdf-lib, fontkit, fflate, i18next, zustand, qrcode-generator (MIT); Dexie e Comlink (Apache-2.0).
 - Le dime di Pirates Press sono servite solo come riferimento per le misure: tutta la geometria è generata dal codice.

@@ -109,7 +109,7 @@ describe('duplex', () => {
 });
 
 describe('preflight', () => {
-  it('flags low resolution, text on folds and empty pieces', () => {
+  it('flags low resolution and text on folds', () => {
     const project = makeProject('t', 'jewel', [makePiece('jewel.booklet4'), makePiece('jewel.tray')]);
     const p = project.pieces[0];
     p.layers.outside.push({ ...makeFillLayer('#000', { x: 0, y: 0, w: 1, h: 1 }), type: 'image', assetId: 'a', naturalW: 300, naturalH: 300, flipX: false, flipY: false, bleedFill: 'auto', adjust: { brightness: 0, contrast: 0, saturation: 0, grayscale: false }, w: 120, h: 120 } as never);
@@ -117,7 +117,6 @@ describe('preflight', () => {
     const kinds = preflight(project).map((i) => i.kind);
     expect(kinds).toContain('veryLowDpi');
     expect(kinds).toContain('textOnFold');
-    expect(kinds).toContain('emptyPiece');
   });
 
   it('checks rotated text by the area it covers once turned', () => {

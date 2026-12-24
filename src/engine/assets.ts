@@ -9,14 +9,25 @@ const toHex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toStri
 
 const info = (r: AssetRow): AssetInfo => ({ id: r.id, name: r.name, width: r.width, height: r.height, size: r.size, type: r.type });
 
+/** Halves the picture until the last step is small: Firefox drops detail when it reduces a lot in one go. */
+function shrink(bitmap: ImageBitmap, w: number, h: number): OffscreenCanvas {
+  let from: ImageBitmap | OffscreenCanvas = bitmap;
+  for (;;) {
+    const last = from.width <= 2 * w && from.height <= 2 * h;
+    const c: OffscreenCanvas = new OffscreenCanvas(last ? w : Math.ceil(from.width / 2), last ? h : Math.ceil(from.height / 2));
+    const ctx = c.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(from, 0, 0, c.width, c.height);
+    if (last) return c;
+    from = c;
+  }
+}
+
 async function makePreview(bitmap: ImageBitmap): Promise<Blob> {
   const k = Math.min(1, PREVIEW_MAX / Math.max(bitmap.width, bitmap.height));
   const w = Math.max(1, Math.round(bitmap.width * k));
   const h = Math.max(1, Math.round(bitmap.height * k));
-  const c = new OffscreenCanvas(w, h);
-  const ctx = c.getContext('2d')!;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(bitmap, 0, 0, w, h);
+  const c = shrink(bitmap, w, h);
   // WebP keeps transparency (logos) and stays small for photos.
   return c.convertToBlob({ type: 'image/webp', quality: 0.9 });
 }
@@ -55,6 +66,33 @@ export async function getAssetInfos(ids: string[]): Promise<AssetInfo[]> {
 const previews = new Map<string, ImageBitmap>();
 const pending = new Map<string, Promise<ImageBitmap | null>>();
 
+/** Pictures without any transparency, known once their preview is decoded. */
+const opaque = new Map<string, boolean>();
+const NEVER_TRANSPARENT = ['image/jpeg', 'image/bmp'];
+let known = 0;
+const watchers = new Set<() => void>();
+
+function isOpaque(bmp: ImageBitmap): boolean {
+  const n = 96;
+  const c = new OffscreenCanvas(n, n);
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bmp, 0, 0, n, n);
+  const { data } = ctx.getImageData(0, 0, n, n);
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 250) return false;
+  return true;
+}
+
+/** False while the picture has not been looked at yet (see watchOpaque). */
+export const assetOpaque = (id: string): boolean => opaque.get(id) ?? false;
+
+/** Calls back when more pictures have been looked at; opaqueVersion then changes. */
+export function watchOpaque(cb: () => void): () => void {
+  watchers.add(cb);
+  return () => { watchers.delete(cb); };
+}
+export const opaqueVersion = (): number => known;
+
 /** Null until loadPreview has finished. */
 export function getPreview(id: string): ImageBitmap | null {
   return previews.get(id) ?? null;
@@ -69,6 +107,9 @@ export function loadPreview(id: string): Promise<ImageBitmap | null> {
       if (!row) return null;
       const bmp = await createImageBitmap(row.preview);
       previews.set(id, bmp);
+      opaque.set(id, NEVER_TRANSPARENT.includes(row.type) || isOpaque(bmp));
+      known++;
+      watchers.forEach((w) => w());
       return bmp;
     }).finally(() => pending.delete(id));
     pending.set(id, p);

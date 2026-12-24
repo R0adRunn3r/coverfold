@@ -12,6 +12,7 @@ import { useT } from '../hooks';
 import { showToast } from '../toast';
 import { CompareView, type After } from './CompareView';
 import { closeEnhance, useEnhanceTarget } from './enhance';
+import { usePrintedLayers } from './useIssues';
 
 /** At most this many results are kept to compare (each is a full PNG in memory). */
 const MAX_ATTEMPTS = 4;
@@ -73,7 +74,8 @@ function EnhanceDialog({ assetId }: { assetId: string }) {
     };
   }, [assetId]);
 
-  const dpi = useMemo(() => (project ? assetDpi(project, assetId) : null), [project, assetId]);
+  const printed = usePrintedLayers();
+  const dpi = useMemo(() => (project ? assetDpi(project, assetId, printed) : null), [project, assetId, printed]);
   const uses = useMemo(() => (project ? assetUseCount(project, assetId) : 0), [project, assetId]);
   const options = useMemo(() => (asset ? multiplierOptions(asset, dpi) : []), [asset, dpi]);
   const m = picked ?? defaultMultiplier(options);
@@ -117,9 +119,11 @@ function EnhanceDialog({ assetId }: { assetId: string }) {
       const now = performance.now();
       setPhase((p) => {
         if (p.kind !== 'running') return p;
-        const since = s.stage === 'tiles' && p.tilesSince === null ? now : p.tilesSince;
-        // Time left: the average tile so far times the tiles still to do.
-        const eta = s.stage === 'tiles' && s.done > 0 && since !== null ? ((now - since) / s.done) * (s.total - s.done) : null;
+        // Time left: the average tile so far times the tiles still to do. On
+        // the graphics card the first tile also compiles the model: not counted.
+        const skip = gpu ? 1 : 0;
+        const since = s.stage !== 'tiles' || s.done < skip ? null : s.done === skip ? now : p.tilesSince;
+        const eta = s.stage === 'tiles' && s.done > skip && since !== null ? ((now - since) / (s.done - skip)) * (s.total - s.done) : null;
         return { ...p, stage: s, tilesSince: since, eta };
       });
     };
@@ -358,9 +362,8 @@ function RunStatus({ phase, onStop }: { phase: Extract<Phase, { kind: 'running' 
   } else if (s?.stage === 'tiles') {
     label = t('ai.stageTiles', { done: s.done, total: s.total });
     value = s.total ? s.done / s.total : null;
-    if (s.done > 0 && phase.eta !== null && s.done < s.total) detail = t('ai.eta', { time: fmtTime(phase.eta) });
-    else if (s.done === 0) detail = t('ai.firstTile');
-    else detail = t('ai.finishing');
+    if (s.done === s.total) detail = t('ai.finishing');
+    else detail = phase.eta === null ? t('ai.firstTile') : t('ai.eta', { time: fmtTime(phase.eta) });
   }
   return (
     <div className="space-y-2 rounded-lg border border-accent/40 bg-accent-soft p-2.5" role="status" aria-live="polite" data-testid="ai-progress">

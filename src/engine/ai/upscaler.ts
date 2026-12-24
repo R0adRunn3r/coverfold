@@ -91,13 +91,14 @@ export function startUpscale(o: JobOptions, onStage: StageFn, onTile?: TileFn): 
       cancelled = true;
       remote?.cancel().catch(() => undefined);
       // A CPU tile can take a while: do not wait for it.
-      const timer = setTimeout(() => { terminate(); rejectNow?.(new AiError('aborted')); }, 1500);
+      const mine = worker;
+      const timer = setTimeout(() => { if (worker === mine) terminate(); rejectNow?.(new AiError('aborted')); }, 1500);
       result.finally(() => clearTimeout(timer)).catch(() => undefined);
     },
   };
 }
 
-/** Frees the worker's model, e.g. when the dialog closes. */
+/** Ends the worker when the dialog closes: hundreds of MB that releasing the model alone would not give back. */
 export function releaseAi(): void {
-  remote?.release().catch(() => undefined);
+  terminate();
 }

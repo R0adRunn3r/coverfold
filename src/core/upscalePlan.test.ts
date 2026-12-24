@@ -19,6 +19,14 @@ describe('AI enlargement plan', () => {
     expect(assetDpi(p, 'missing')).toBeNull();
   });
 
+  it('leaves out copies that do not reach the paper, unless there are no others', () => {
+    const p = project();
+    const [small, big] = p.pieces[0].layers.outside;
+    expect(assetDpi(p, 'a', new Set([small.id]))).toBeCloseTo(300, 5);
+    expect(assetDpi(p, 'a', new Set([small.id, big.id]))).toBeCloseTo(150, 5);
+    expect(assetDpi(p, 'a', new Set())).toBeCloseTo(150, 5);
+  });
+
   it('never goes beyond 1200 DPI, and proposes ~600 DPI first', () => {
     const at150 = multiplierOptions({ width: 300, height: 300 }, 150);
     expect(at150.map((o) => [o.m, o.ok, o.dpi])).toEqual([[2, true, 300], [3, true, 450], [4, true, 600]]);

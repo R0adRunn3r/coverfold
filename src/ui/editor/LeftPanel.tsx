@@ -19,13 +19,15 @@ import { AddQr } from './QrSection';
 import { AlbumImport } from './AlbumImport';
 import { FillEditor, fillCss, GRADIENT_PRESETS, type FillValue } from './FillEditor';
 import { LayersPanel } from './LayersPanel';
+import { useMarkedPictures, usePrintedLayers } from './useIssues';
 
 type Tab = 'images' | 'text' | 'backgrounds';
 
-function AssetThumb({ asset, used, dpi }: { asset: AssetInfo; used: number; dpi: number | null }) {
+/** `mark`: low resolution is worth pointing out (the picture is seen on paper and its warning is not ignored). */
+function AssetThumb({ asset, used, dpi, mark }: { asset: AssetInfo; used: number; dpi: number | null; mark: boolean }) {
   const t = useT();
   const [url, setUrl] = useState<string | null>(null);
-  const low = dpi !== null && dpi < ENHANCE_BELOW_DPI;
+  const low = mark && dpi !== null && dpi < ENHANCE_BELOW_DPI;
   useEffect(() => {
     let u: string | null = null;
     void db.assets.get(asset.id).then((row) => {
@@ -106,6 +108,9 @@ function ImagesTab() {
     return m;
   }, [project]);
 
+  const printed = usePrintedLayers();
+  const marked = useMarkedPictures(printed);
+
   const onFiles = async (files: File[]) => {
     setBusy(files.length);
     try { await importFiles(files); } finally { setBusy(0); }
@@ -136,7 +141,7 @@ function ImagesTab() {
       )}
       {assets.length > 0 && <ClickHint />}
       <div className="grid grid-cols-3 gap-2" data-testid="asset-grid">
-        {assets.map((a) => <AssetThumb key={a.id} asset={a} used={usage.get(a.id) ?? 0} dpi={project ? assetDpi(project, a.id) : null} />)}
+        {assets.map((a) => <AssetThumb key={a.id} asset={a} used={usage.get(a.id) ?? 0} dpi={project ? assetDpi(project, a.id, printed) : null} mark={marked.has(a.id)} />)}
       </div>
     </div>
   );

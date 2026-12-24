@@ -1,6 +1,7 @@
 // Text layout shared by the editor, the raster export and the vector (PDF)
 // export: positions are computed once, in millimetres, from canvas metrics of
 // the very same font files, so the three renderings line up.
+import type { Rect } from '../../core/geometry';
 import { PT_TO_MM, type TextLayer } from '../../core/model';
 import type { Ctx2D } from './draw';
 
@@ -122,6 +123,44 @@ export function layoutText(ctx: Ctx2D, l: TextLayer, withChars = false): TextLay
   out.height = Math.max(1, lines.length) * lh;
   ctx.restore();
   return out;
+}
+
+/**
+ * Where the letters of a text are on the sheet (mm, any rotation): its box can
+ * be much wider than a short title, or smaller than a word that does not fit.
+ * Null when it shows no letters.
+ */
+export function lettersBounds(ctx: Ctx2D, l: TextLayer): Rect | null {
+  const layout = layoutText(ctx, l);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const add = (ax: number, ay: number, bx: number, by: number) => {
+    x0 = Math.min(x0, ax); y0 = Math.min(y0, ay); x1 = Math.max(x1, bx); y1 = Math.max(y1, by);
+  };
+  ctx.save();
+  applyFont(ctx, l);
+  for (const r of layout.runs) {
+    if (!r.text.trim()) continue;
+    const m = ctx.measureText(r.text);
+    // measureText counts the spacing after the last letter too.
+    const w = m.width / TEXT_SCALE - layout.letterSpacingMm;
+    add(r.x, r.y - m.actualBoundingBoxAscent / TEXT_SCALE, r.x + w, r.y + m.actualBoundingBoxDescent / TEXT_SCALE);
+  }
+  ctx.restore();
+  for (const g of layout.glyphs) if (g.text.trim()) add(g.x - layout.sizeMm / 2, g.y - layout.sizeMm / 2, g.x + layout.sizeMm / 2, g.y + layout.sizeMm / 2);
+  if (x1 < x0) return null;
+  const grow = l.outline?.width ?? 0;
+  x0 -= grow; y0 -= grow; x1 += grow; y1 += grow;
+  // Turned around the middle of the box, like the layer.
+  const a = (l.rotation * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const cx = l.x + l.w / 2, cy = l.y + l.h / 2;
+  const xs: number[] = [], ys: number[] = [];
+  for (const [px, py] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) {
+    const dx = px - l.w / 2, dy = py - l.h / 2;
+    xs.push(cx + dx * cos - dy * sin);
+    ys.push(cy + dx * sin + dy * cos);
+  }
+  const x = Math.min(...xs), y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
 /** Leader dots: dash pattern for round-capped dots (mm). */

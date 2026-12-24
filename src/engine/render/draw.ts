@@ -16,8 +16,17 @@ import { drawTextLayout, layoutText } from './textLayout';
 export type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export type DrawableImage = ImageBitmap | HTMLImageElement | HTMLCanvasElement | OffscreenCanvas;
 
+/**
+ * Draws the `src` pixels of a picture over (0,0,w,h) of the current transform,
+ * plus the bleed around it. Returns null when done, or what the canvas should
+ * draw in its place.
+ */
+export type PicturePainter = (ctx: Ctx2D, img: DrawableImage, src: Rect, w: number, h: number, ext: Extension, beyond: 'mirror' | 'stretch') => { img: DrawableImage; src: Rect } | null;
+
 export interface DrawEnv {
   getImage(assetId: string): DrawableImage | null;
+  /** The export's own scaling; without it pictures are scaled by the browser, which is enough on screen. */
+  paint?: PicturePainter;
   bleed: number;
   dieline: Dieline;
   side: Side;
@@ -112,6 +121,13 @@ function drawShape(ctx: Ctx2D, l: ShapeLayer) {
   }
 }
 
+const NO_EXTENSION: Extension = { left: 0, right: 0, top: 0, bottom: 0 };
+
+function drawPicture(ctx: Ctx2D, img: DrawableImage, src: Rect, w: number, h: number, ext: Extension, beyond: 'mirror' | 'stretch', env: DrawEnv) {
+  const left = env.paint ? env.paint(ctx, img, src, w, h, ext, beyond) : { img, src };
+  if (left) drawImageWithBleed(ctx, left.img, left.src, w, h, ext, beyond);
+}
+
 /**
  * QR modules as one path (adjacent squares filled together leave no hairline
  * seams), centred in the box with the quiet zone inside it.
@@ -157,7 +173,12 @@ function drawQr(ctx: Ctx2D, l: QrLayer, env: DrawEnv) {
   if (plan && l.logo) {
     const { x, y, w, h } = plan.rect;
     const img = env.getImage(l.logo.assetId);
-    if (img) ctx.drawImage(img, x0 + x * cell, y0 + y * cell, w * cell, h * cell);
+    if (img) {
+      ctx.save();
+      ctx.translate(x0 + x * cell, y0 + y * cell);
+      drawPicture(ctx, img, { x: 0, y: 0, w: img.width, h: img.height }, w * cell, h * cell, NO_EXTENSION, 'mirror', env);
+      ctx.restore();
+    }
     else {
       ctx.fillStyle = 'rgba(128,128,128,0.25)';
       ctx.fillRect(x0 + x * cell, y0 + y * cell, w * cell, h * cell);
@@ -190,7 +211,7 @@ function drawImageLayer(ctx: Ctx2D, layer: ImageLayer, env: DrawEnv, ext: Extens
     ctx.scale(1, -1);
     e = { ...e, top: e.bottom, bottom: e.top };
   }
-  drawImageWithBleed(ctx, img, src, layer.w, layer.h, e, layer.bleedFill === 'stretch' ? 'stretch' : 'mirror');
+  drawPicture(ctx, img, src, layer.w, layer.h, e, layer.bleedFill === 'stretch' ? 'stretch' : 'mirror', env);
   ctx.restore();
 }
 

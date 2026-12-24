@@ -278,7 +278,7 @@ export function ColorField({ value, onChange, ariaLabel, withAlpha = false }: { 
 export function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
   return (
     <section className="border-b border-line px-3 py-3">
-      <div className="mb-2 flex items-center justify-between"><h3 className="label">{title}</h3>{right}</div>
+      <div className="mb-2 flex items-center justify-between gap-2"><h3 className="label">{title}</h3>{right}</div>
       <div className="space-y-2">{children}</div>
     </section>
   );

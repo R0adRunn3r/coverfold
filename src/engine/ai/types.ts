@@ -24,5 +24,5 @@ export interface Upscaled { blob: Blob; width: number; height: number; ms: numbe
 
 /** Margin around each tile, in input pixels. */
 export const TILE_PAD = 16;
-/** Tile sides in input pixels, without the margin: GPU, GPU retry, CPU. */
-export const GPU_TILE = 192, GPU_TILE_SMALL = 96, CPU_TILE = 64;
+/** Tile sides in input pixels, without the margin: GPU, GPU with a light model (fewer, larger tiles are quicker), GPU retry, CPU. */
+export const GPU_TILE = 192, GPU_TILE_LIGHT = 384, GPU_TILE_SMALL = 96, CPU_TILE = 64;

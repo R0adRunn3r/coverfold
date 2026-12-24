@@ -1,4 +1,3 @@
-import { zlibSync } from 'fflate';
 import { bleedShapePath } from '../../core/bleedShape';
 import type { EncodedFace, VectorText } from '../../core/export/composePdf';
 import { faceMatrix, multiply, translate, type Matrix } from '../../core/geometry';
@@ -7,8 +6,9 @@ import { faceDieline, faceLayers } from '../../core/faces';
 import type { Side } from '../../core/templates/types';
 import { mmToPx } from '../../core/units';
 import { fontCoverage } from './fontCoverage';
-import { drawLayer, layerClipRect, tracePath, type Ctx2D, type DrawableImage, type DrawEnv } from './draw';
+import { drawLayer, layerClipRect, tracePath, type Ctx2D, type DrawableImage, type DrawEnv, type PicturePainter } from './draw';
 import { needsRaster } from './effects';
+import { encodeLossless } from './flate';
 import { layoutText, leaderStyle, textMode } from './textLayout';
 
 export interface FaceRenderJob {
@@ -81,7 +81,7 @@ function toVectorText(ctx: Ctx2D, l: TextLayer, env: DrawEnv): VectorText {
 export { faceMatrix } from '../../core/geometry';
 
 /** Renders one face, bleed included and rotated by `quarter`, and encodes it for the PDF. */
-export async function renderFace(job: FaceRenderJob, getImage: (assetId: string) => DrawableImage | null): Promise<EncodedFace> {
+export async function renderFace(job: FaceRenderJob, getImage: (assetId: string) => DrawableImage | null, paint?: PicturePainter): Promise<EncodedFace> {
   // The face's own view: for the inside, the outline is mirrored like the artwork.
   const d = faceDieline(job.piece, job.side);
   const bw = d.w + 2 * job.bleed;
@@ -104,7 +104,7 @@ export async function renderFace(job: FaceRenderJob, getImage: (assetId: string)
   ctx.save();
   tracePath(ctx, bleedShapePath(d, job.bleed));
   ctx.clip('evenodd');
-  const env = { getImage, bleed: job.bleed, dieline: d, side: job.side };
+  const env: DrawEnv = { getImage, paint, bleed: job.bleed, dieline: d, side: job.side };
   const layers = faceLayers(job.piece, job.side);
   const covered = new Set<string>();
   if (job.vectorText) for (const l of layers) if (l.type === 'text' && (await fontCovers(l))) covered.add(l.id);
@@ -118,21 +118,7 @@ export async function renderFace(job: FaceRenderJob, getImage: (assetId: string)
     const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: job.jpegQuality });
     out = { kind: 'jpeg', bytes: new Uint8Array(await blob.arrayBuffer()) };
   } else {
-    // Lossless: raw RGB rows, zlib-compressed (FlateDecode). Rows are read in
-    // bands to avoid holding a second full-size RGBA copy.
-    const rgb = new Uint8Array(pxW * pxH * 3);
-    const band = Math.max(1, Math.floor(8_000_000 / pxW));
-    for (let y = 0; y < pxH; y += band) {
-      const hh = Math.min(band, pxH - y);
-      const data = ctx.getImageData(0, y, pxW, hh).data;
-      let o = y * pxW * 3;
-      for (let i = 0; i < data.length; i += 4) {
-        rgb[o++] = data[i];
-        rgb[o++] = data[i + 1];
-        rgb[o++] = data[i + 2];
-      }
-    }
-    out = { kind: 'deflate-rgb', bytes: zlibSync(rgb, { level: 6 }), width: pxW, height: pxH };
+    out = { kind: 'deflate-rgb', bytes: await encodeLossless(ctx, pxW, pxH), width: pxW, height: pxH };
   }
   if (texts.length) Object.assign(out, { texts, toBox: faceMatrix(d.w, d.h, job.bleed, job.quarter, 1, 1), clipPath: bleedShapePath(d, job.bleed) });
   canvas.width = canvas.height = 1; // release the backing store early

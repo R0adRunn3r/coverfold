@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { pieceHasContent } from '../../core/faces';
 import type { DuplexMode, ImageFormat, Piece, PrintSettings, Project } from '../../core/model';
 import { buildPrintPlan, type SheetPage } from '../../core/printPlan';
 import { getTemplate } from '../../core/templates/catalog';
@@ -14,7 +15,7 @@ import { useT } from '../hooks';
 export const MAX_LOSSLESS_DPI = 600;
 // PDF size estimate in bytes per mm^2 per dpi^2: between smooth artwork and noisy photos.
 const JPEG_K = 1.6e-4;
-const FLATE_K = 2.0e-3;
+const FLATE_K = 1.3e-3;
 
 /** A4 preview drawn at the size it is shown (device pixels), so hairline marks stay visible. */
 function SheetCanvas({ page, project, pieces, className = '' }: { page: SheetPage; project: Project; pieces: Piece[]; className?: string }) {
@@ -94,6 +95,9 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
     const p = project.pieces.find((x) => x.id === id);
     return p ? t(getTemplate(p.templateId).nameKey) : id;
   }).join(', ');
+
+  // Pieces without artwork are left out of the sheets.
+  const empty = project.pieces.filter((p) => !pieceHasContent(p)).map((p) => p.id);
 
   const estimate = useMemo(() => {
     const area = sheets.reduce((a, pg) => a + pg.images.reduce((b, i) => b + i.rect.w * i.rect.h, 0), 0);
@@ -260,6 +264,9 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
               {plan.tight.length > 0 && <p>{t('print.tight', { names: names(plan.tight) })}</p>}
               {plan.insideIgnored.length > 0 && <p>{t('print.insideIgnored', { names: names(plan.insideIgnored) })}</p>}
             </div>
+          )}
+          {empty.length > 0 && (
+            <p className="flex gap-2 rounded-md bg-subtle p-3 text-xs" data-testid="print-empty"><Icon name="info" size={14} className="mt-0.5 shrink-0 text-accent" />{t('print.empty', { names: names(empty) })}</p>
           )}
           {plan.split.length > 0 && (
             <p className="flex gap-2 rounded-md bg-subtle p-3 text-xs" data-testid="print-split"><Icon name="info" size={14} className="mt-0.5 shrink-0 text-accent" />{t('print.splitInfo', { names: names(plan.split.map((x) => x.pieceId)), count: plan.split.length })}</p>

@@ -4,13 +4,15 @@
 
 import * as Comlink from 'comlink';
 import * as ort from 'onnxruntime-web/webgpu';
+import { spreadColour } from './alpha';
+import { hasBadValues, tileIsWrong } from './check';
 import { AiError, encodeAiError } from './errors';
 import { getModel, type ModelId } from './models';
 import { getModelFiles } from './modelStore';
 import { parseParam } from './ncnn';
 import { ncnnToOnnx, type Precision } from './onnxGraph';
 import { copyRegion, planTiles, readTile, tileToRgba, writeTile, type TileData } from './tiles';
-import { CPU_TILE, GPU_TILE, TILE_PAD, type Backend, type Prepared, type Probe, type StageFn, type TileDone, type TileFn, type Upscaled } from './types';
+import { CPU_TILE, GPU_TILE, GPU_TILE_LIGHT, TILE_PAD, type Backend, type Prepared, type Probe, type StageFn, type TileDone, type TileFn, type Upscaled } from './types';
 
 // GitHub Pages cannot send the headers that unlock threads: one CPU thread.
 ort.env.wasm.numThreads = 1;
@@ -59,7 +61,7 @@ const api = {
       const p = await probe();
       const backend: Backend = p.webgpu && !opts.cpu ? 'webgpu' : 'wasm';
       const precision: Precision = backend === 'webgpu' && p.f16 ? 'f16' : 'f32';
-      const tile = opts.tile ?? (backend === 'webgpu' ? GPU_TILE : CPU_TILE);
+      const tile = opts.tile ?? (backend === 'wasm' ? CPU_TILE : id === 'lite' ? GPU_TILE_LIGHT : GPU_TILE);
       const key = `${id}|${backend}|${precision}|${tile}`;
       if (loaded?.key === key && session) return loaded.prepared;
       await release();
@@ -69,12 +71,12 @@ const api = {
       if (onStage) notify(onStage, { stage: 'prepare' });
       const conv = ncnnToOnnx(parseParam(files.param), files.bin, precision);
       const n = tile + 2 * TILE_PAD;
-      session = await ort.InferenceSession.create(conv.bytes, {
+      session = await blameCard(backend, ort.InferenceSession.create(conv.bytes, {
         executionProviders: [backend],
         graphOptimizationLevel: 'all',
         // One fixed tile shape: compiled once, memory known in advance.
         freeDimensionOverrides: { h: n, w: n },
-      });
+      }));
       checkAborted(sig);
       const prepared = { backend, precision, tile };
       loaded = { key, input: conv.input, output: conv.output, scale: conv.scale, prepared };
@@ -107,6 +109,7 @@ const api = {
       const src = pixelsOf(picture);
       picture.close();
       const hasAlpha = alphaUsed(src);
+      if (hasAlpha) spreadColour(src, w, h, TILE_PAD);
       const tiles = planTiles(w, h, prepared.tile);
       const n = prepared.tile + 2 * TILE_PAD;
       const half = prepared.precision === 'f16';
@@ -116,11 +119,13 @@ const api = {
         checkAborted(sig);
         const t = tiles[i];
         const x = readTile(src, w, h, t, prepared.tile, TILE_PAD, half);
-        const res = await session.run({ [input]: new ort.Tensor(half ? 'float16' : 'float32', x, [1, 3, n, n]) });
+        const res = await blameCard(prepared.backend, session.run({ [input]: new ort.Tensor(half ? 'float16' : 'float32', x, [1, 3, n, n]) }));
         const y = res[output];
+        const bad = hasBadValues(y.data as TileData);
         if (!reduce) writeTile(out, W, y.data as TileData, t, prepared.tile, TILE_PAD, scale);
         else copyRegion(reduce(tileToRgba(y.data as TileData, n * scale)), n * m, TILE_PAD * m, TILE_PAD * m, t.w * m, t.h * m, out, W, t.x * m, t.y * m);
         y.dispose();
+        if (bad || tileIsWrong(src, w, t, out, W, m)) throw new AiError(prepared.backend === 'webgpu' ? 'gpu' : 'internal', `wrong result in tile ${i + 1} of ${tiles.length}`);
         if (onTile) {
           const done = tileOf(out, W, t, m);
           notify(onTile, Comlink.transfer(done, [done.pixels.buffer]));
@@ -154,6 +159,18 @@ function notify<T>(fn: (v: T) => void, v: T) {
     if (r instanceof Promise) r.catch(() => undefined);
   } catch {
     // the page went away
+  }
+}
+
+/**
+ * Whatever fails while the graphics card works counts as its fault, since the
+ * browsers word it in many ways: the job is then tried again with small tiles.
+ */
+async function blameCard<T>(backend: Backend, work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (e) {
+    throw backend === 'webgpu' ? new AiError('gpu', e instanceof Error ? e.message : String(e)) : e;
   }
 }
 
