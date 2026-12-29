@@ -18,9 +18,9 @@ export function LanguageSwitch() {
 export const REPO_URL = 'https://github.com/R0adRunn3r/coverfold';
 const ISSUES_URL = `${REPO_URL}/issues/new/choose`;
 const DONATE_URL = 'https://ko-fi.com/r0adrunn3r';
-const INLAYER_URL = 'https://inlayer.punktomato.com/';
+const MORE_TOOLS_URL = 'https://punktomato.com/';
 
-/** Source code, bug reports, donations, sister app and version: in the home footer and the editor settings. */
+/** Source code, bug reports, donations, other tools and version: in the home footer and the editor settings. */
 export function AppLinks({ className = '' }: { className?: string }) {
   const t = useT();
   const link = 'inline-flex items-center gap-1.5 hover:text-ink';
@@ -29,7 +29,7 @@ export function AppLinks({ className = '' }: { className?: string }) {
       <a className={link} href={REPO_URL} target="_blank" rel="noreferrer" title={t('app.githubHint')}><GitHubMark size={14} />GitHub</a>
       <a className={link} href={ISSUES_URL} target="_blank" rel="noreferrer">{t('app.feedback')}</a>
       <a className={link} href={DONATE_URL} target="_blank" rel="noreferrer" title={t('app.donateHint')}><Icon name="coffee" size={14} />{t('app.donate')}</a>
-      <a className={link} href={INLAYER_URL} target="_blank" rel="noreferrer" title={t('app.inlayerHint')}>Inlayer</a>
+      <a className={link} href={MORE_TOOLS_URL} target="_blank" rel="noreferrer">{t('app.moreTools')}</a>
       <span>Coverfold {__APP_VERSION__}</span>
     </div>
   );
