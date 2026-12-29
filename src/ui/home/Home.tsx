@@ -10,6 +10,7 @@ import { AppLinks, AppSettings } from '../AppSettings';
 import { installApp, useCanInstall } from '../install';
 import { formatBytes, Icon } from '../components';
 import { navigate, useT } from '../hooks';
+import { About } from './About';
 
 function Thumb({ blob }: { blob?: Blob }) {
   const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
@@ -120,7 +121,7 @@ export function Home() {
       <main className="mx-auto max-w-6xl px-6 py-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold">{t('home.title')}</h1>
+            <h1 className="text-2xl font-semibold">{t('home.headline')}</h1>
             <p className="mt-1 text-sm text-muted" data-testid="slogan">{t('home.slogan')}</p>
           </div>
           <div className="toolbar flex flex-wrap gap-2">
@@ -143,6 +144,7 @@ export function Home() {
             </li>
           ))}
         </ol>
+        <h2 className="mb-4 text-lg font-semibold">{t('home.title')}</h2>
         {projects && projects.length === 0 && (
           <button onClick={() => navigate({ name: 'new' })} className="card flex w-full flex-col items-center gap-3 border-dashed p-12 text-center text-muted hover:border-accent hover:text-accent">
             <Icon name="disc" size={44} />
@@ -176,6 +178,7 @@ export function Home() {
           ))}
         </ul>
         {projects && <StorageNote count={projects.length} />}
+        <About />
         <AppLinks className="mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-1" />
       </main>
     </div>

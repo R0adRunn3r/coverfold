@@ -11,7 +11,8 @@
     "githubHint": "Source code on GitHub",
     "feedback": "Report a bug or suggest an idea",
     "donate": "Buy me a coffee",
-    "donateHint": "A small donation on Ko-fi"
+    "donateHint": "A small donation on Ko-fi",
+    "inlayerHint": "By the same author: put NFC tags, magnets and nuts inside your 3D prints"
   },
   "common": {
     "cancel": "Cancel",
@@ -35,7 +36,38 @@
     "typeValueAria": "{{what}}: {{value}}. Click to type a value",
     "typeRange": "From {{min}} to {{max}}. Enter to apply, Esc to cancel"
   },
+  "about": {
+    "intro": "Coverfold is a free web app to design packaging for your discs and print it at home on A4. Drop your images on the panels, add your text, and export a PDF that prints at exact size, with bleed, crop marks, fold lines and assembly instructions.",
+    "packagesTitle": "What you can make",
+    "packages": {
+      "jewel": "Jewel case booklets (single leaf, 4 pages or saddle-stitched), tray cards and obi strips",
+      "cases": "DVD and Blu-ray covers, standard and slim, and slipcovers",
+      "sleeves": "Cardboard sleeves, sleeves with a flap, paper inner sleeves and slipcases",
+      "digipaks": "Digipaks and CD wallets, with a 3D-printable disc tray made to measure",
+      "labels": "Disc labels on A4 sticker paper"
+    },
+    "featuresTitle": "Features",
+    "features": {
+      "local": "No account and no upload: your pictures stay on your computer.",
+      "offline": "Works offline after the first visit, and installs as an app.",
+      "preview": "3D preview that folds the printed sheet into the finished case.",
+      "upscaling": "AI upscaling for small pictures, on your own graphics card.",
+      "albums": "Album art and tracklists from MusicBrainz and the Cover Art Archive, largest scans first."
+    },
+    "questionsTitle": "Questions",
+    "questions": {
+      "free": "Is Coverfold free?",
+      "paper": "What paper should I use?",
+      "size": "Will it print at the right size?"
+    },
+    "answers": {
+      "free": "Yes. There is nothing to pay, no account and no ads. The source code is under the PolyForm Noncommercial license.",
+      "paper": "120 to 170 g/m² paper for booklets and tray cards, 250 to 300 g/m² cardstock for sleeves, digipaks and slipcases, and A4 sticker paper for disc labels.",
+      "size": "Yes. The PDF is at real scale on A4 and can include a 100 mm ruler, so you can check that the printer did not resize it."
+    }
+  },
   "home": {
+    "headline": "CD, DVD and Blu-ray covers to print at home",
     "title": "Your projects",
     "new": "New project",
     "empty": "No projects yet.",

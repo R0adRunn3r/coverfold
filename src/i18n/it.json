@@ -11,7 +11,8 @@
     "githubHint": "Codice sorgente su GitHub",
     "feedback": "Segnala un bug o un'idea",
     "donate": "Offrimi un caffè",
-    "donateHint": "Una piccola donazione su Ko-fi"
+    "donateHint": "Una piccola donazione su Ko-fi",
+    "inlayerHint": "Dello stesso autore: metti tag NFC, magneti e dadi dentro le tue stampe 3D"
   },
   "common": {
     "cancel": "Annulla",
@@ -35,7 +36,38 @@
     "typeValueAria": "{{what}}: {{value}}. Clic per scrivere un valore",
     "typeRange": "Da {{min}} a {{max}}. Invio per applicare, Esc per annullare"
   },
+  "about": {
+    "intro": "Coverfold è un'app web gratuita per progettare le confezioni dei tuoi dischi e stamparle in casa su A4. Trascina le immagini sui pannelli, aggiungi i testi ed esporta un PDF in scala reale, con bleed, crocini, linee di piega e istruzioni di montaggio.",
+    "packagesTitle": "Che cosa puoi creare",
+    "packages": {
+      "jewel": "Booklet per jewel case (foglio singolo, 4 pagine o con punto metallico), tray card e obi",
+      "cases": "Copertine DVD e Blu-ray, normali e slim, e slipcover",
+      "sleeves": "Buste in cartoncino, buste con linguetta, buste interne in carta e cofanetti",
+      "digipaks": "Digipak e wallet per CD, con un vassoio per il disco su misura da stampare in 3D",
+      "labels": "Etichette per dischi su carta adesiva A4"
+    },
+    "featuresTitle": "Funzioni",
+    "features": {
+      "local": "Niente account e nessun caricamento: le immagini restano sul tuo computer.",
+      "offline": "Funziona offline dopo la prima visita e si installa come un'app.",
+      "preview": "Anteprima 3D che piega il foglio stampato fino alla confezione finita.",
+      "upscaling": "Ingrandimento con AI delle immagini piccole, sulla tua scheda grafica.",
+      "albums": "Copertine e tracklist da MusicBrainz e Cover Art Archive, a partire dalle scansioni più grandi."
+    },
+    "questionsTitle": "Domande",
+    "questions": {
+      "free": "Coverfold è gratuito?",
+      "paper": "Che carta devo usare?",
+      "size": "La stampa sarà della misura giusta?"
+    },
+    "answers": {
+      "free": "Sì. Non si paga nulla, non serve un account e non c'è pubblicità. Il codice sorgente è sotto licenza PolyForm Noncommercial.",
+      "paper": "Carta da 120 a 170 g/m² per booklet e tray card, cartoncino da 250 a 300 g/m² per buste, digipak e cofanetti, e carta adesiva A4 per le etichette.",
+      "size": "Sì. Il PDF è in scala reale su A4 e può includere un righello da 100 mm, per controllare che la stampante non lo abbia ridimensionato."
+    }
+  },
   "home": {
+    "headline": "Copertine CD, DVD e Blu-ray da stampare in casa",
     "title": "I tuoi progetti",
     "new": "Nuovo progetto",
     "empty": "Non hai ancora progetti.",
